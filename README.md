@@ -40,10 +40,10 @@ From the repository root, launch the Bash CLI:
 ./dev.sh
 ```
 
-It uses `whiptail` for an arrow-key menu with a bright light-gray background and
-dark text when available, and falls back to Bash's numbered menu otherwise. It
-has no Python package dependencies; Python 3 is still used to serve the static Web
-UI and run Locust.
+It uses `fzf` for a dark arrow-key menu with a clear cyan selection highlight
+when available, and falls back to Bash's numbered menu otherwise. The fzf menus
+avoid ambiguous OK/Cancel button states. It has no Python package dependencies;
+Python 3 is still used to serve the static Web UI and run Locust.
 
 It can start/stop/status the API and database using either Podman Compose or the
 local kind cluster, start/stop the static Web UI, preview and run a SQL query for

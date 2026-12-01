@@ -26,28 +26,6 @@ else
   C_CYAN="" C_GREEN="" C_YELLOW="" C_RED="" C_DIM="" C_PANEL="" C_RESET=""
 fi
 
-NEWT_COLORS_DARK='root=lightgray,black
-roottext=lightgray,black
-window=lightgray,darkgray
-border=cyan,black
-title=lightcyan,darkgray
-textbox=lightgray,black
-button=white,blue
-actbutton=black,cyan
-compactbutton=lightgray,darkgray
-listbox=lightgray,black
-actlistbox=white,blue
-label=lightgray,darkgray
-entry=white,black
-disentry=gray,darkgray
-checkbox=lightgray,black
-actcheckbox=white,blue
-helpline=lightgray,black'
-
-whiptail_ui() {
-  NEWT_COLORS="$NEWT_COLORS_DARK" whiptail "$@"
-}
-
 say() {
   local color="${2:-}"
   if [[ -n "$color" ]]; then
@@ -68,13 +46,23 @@ menu_select() {
   shift
   local -a options=("$@")
   local -a labels=()
-  local index
+  local index selected rows
   for ((index = 1; index < ${#options[@]}; index += 2)); do
     labels+=("${options[index]}")
   done
 
-  if command -v whiptail >/dev/null 2>&1 && [[ -t 0 && -t 1 ]]; then
-    SELECTED="$(whiptail_ui --title 'ROUND-BATMAN' --menu "$title" 20 78 10 "${options[@]}" 3>&1 1>&2 2>&3)" || return 1
+  if command -v fzf >/dev/null 2>&1 && [[ -t 0 && -t 1 ]]; then
+    rows=""
+    local row
+    for ((index = 0; index < ${#options[@]}; index += 2)); do
+      printf -v row '%s\t%s\n' "${options[index]}" "${options[index + 1]}"
+      rows+="$row"
+    done
+    selected="$(printf '%s' "$rows" | fzf \
+      --height=70% --layout=reverse --border=rounded --no-info --no-multi \
+      --delimiter=$'\t' --with-nth=2.. --header="$title" --prompt='› ' --pointer='▶' \
+      --color='bg:#09090b,bg+:#164e63,fg:#a1a1aa,fg+:#ecfeff,hl:#22d3ee,hl+:#67e8f9,pointer:#22d3ee,prompt:#22d3ee,header:#a1a1aa,border:#3f3f46')" || return 1
+    SELECTED="${selected%%$'\t'*}"
     return 0
   fi
 
@@ -95,36 +83,22 @@ read_value() {
   local prompt="$1"
   local default="${2:-}"
   local answer
-  if command -v whiptail >/dev/null 2>&1 && [[ -t 0 && -t 1 ]]; then
-    answer="$(whiptail_ui --title 'ROUND-BATMAN' --inputbox "$prompt" 10 76 "$default" 3>&1 1>&2 2>&3)" || return 1
-  else
-    read -r -p "$prompt [$default]: " answer || return 1
-    answer="${answer:-$default}"
-  fi
-  REPLY="$answer"
+  read -r -p "$prompt [$default]: " answer || return 1
+  REPLY="${answer:-$default}"
 }
 
 read_secret() {
   local prompt="$1"
   local answer
-  if command -v whiptail >/dev/null 2>&1 && [[ -t 0 && -t 1 ]]; then
-    answer="$(whiptail_ui --title 'ROUND-BATMAN' --passwordbox "$prompt" 10 76 3>&1 1>&2 2>&3)" || return 1
-  else
-    IFS= read -r -s -p "$prompt: " answer || return 1
-    printf '\n'
-  fi
+  IFS= read -r -s -p "$prompt: " answer || return 1
+  printf '\n'
   REPLY="$answer"
 }
 
 confirm_action() {
   local prompt="$1"
-  if command -v whiptail >/dev/null 2>&1 && [[ -t 0 && -t 1 ]]; then
-    whiptail_ui --title 'ROUND-BATMAN' --yesno "$prompt" 10 76
-    return $?
-  fi
-  local answer
-  read -r -p "$prompt [Y/n]: " answer || return 1
-  [[ -z "$answer" || "$answer" == [Yy]* ]]
+  menu_select "$prompt" yes "Yes, continue" no "No, cancel" || return 1
+  [[ "$SELECTED" == yes ]]
 }
 
 require_command() {
@@ -535,15 +509,8 @@ show_recent_matches() {
   sql_file="$(mktemp "${TMPDIR:-/tmp}/round-batman-query.XXXXXX")" || return 1
   printf '%s\n' "$sql" > "$sql_file"
 
-  if command -v whiptail >/dev/null 2>&1 && [[ -t 0 && -t 1 ]]; then
-    if ! whiptail_ui --title 'SQL preview' --textbox "$sql_file" 26 100; then
-      rm -f -- "$sql_file"
-      say "Query cancelled." "$C_YELLOW"
-      return 0
-    fi
-  else
-    printf '\n%sSQL to be executed:%s\n\n%s\n' "$C_CYAN" "$C_RESET" "$sql"
-  fi
+  printf '\n%sSQL to be executed:%s\n\n' "$C_CYAN" "$C_RESET"
+  cat "$sql_file"
   rm -f -- "$sql_file"
   if ! confirm_action "Run this read-only query against the $runtime database?"; then
     say "Query cancelled." "$C_YELLOW"
@@ -729,11 +696,7 @@ run_action() {
     status=$?
   fi
   if [[ -z "$LAST_ERROR" ]]; then LAST_ERROR="Action failed (exit $status)."; fi
-  if command -v whiptail >/dev/null 2>&1 && [[ -t 0 && -t 1 ]]; then
-    whiptail_ui --title 'ROUND-BATMAN — Action failed' --msgbox "$LAST_ERROR" 10 76 || true
-  else
-    say "$LAST_ERROR" "$C_RED"
-  fi
+  say "$LAST_ERROR" "$C_RED"
 }
 
 main() {
