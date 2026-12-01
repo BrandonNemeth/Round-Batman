@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Round-Batman — Panel de Torneo</title>
+  <title>Round-Batman | Panel de torneo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <div class="shell">
@@ -19,21 +20,41 @@
         </div>
       </div>
 
-      <nav class="nav">
-        <button class="nav-item is-active" data-view="tournaments">Torneos</button>
-        <button class="nav-item" data-view="teams">Equipos</button>
-        <button class="nav-item" data-view="groups">Grupos</button>
-        <button class="nav-item" data-view="matches">Partidos</button>
+      <div class="sidebar-section-label">Navegación</div>
+      <nav class="nav" aria-label="Navegación principal">
+        <button class="nav-item is-active" data-view="tournaments" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span class="nav-label">Torneos</span>
+        </button>
+        <button class="nav-item" data-view="teams">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="nav-label">Equipos</span>
+        </button>
+        <button class="nav-item" data-view="groups">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
+          <span class="nav-label">Grupos</span>
+        </button>
+        <button class="nav-item" data-view="matches">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h12a4 4 0 0 1 4 4v1"/><path d="m16 21 4-4-4-4"/><path d="M20 17H8a4 4 0 0 1-4-4v-1"/></svg>
+          <span class="nav-label">Partidos</span>
+        </button>
       </nav>
 
-      <div class="api-config">
-        <label for="api-base">URL de la API</label>
-        <input id="api-base" type="text" value="http://localhost:5227" />
-        <span id="api-status" class="api-status">Sin verificar</span>
+      <div class="sidebar-footer">
+        <div class="api-config">
+          <label for="api-base">URL de la API</label>
+          <input id="api-base" type="text" value="http://localhost:8080" />
+          <span class="api-config-hint">Conecta tu instancia local</span>
+        </div>
+        <div class="sidebar-caption"><span class="sidebar-caption-dot"></span>Panel local de desarrollo</div>
       </div>
     </aside>
 
     <main class="content">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Round-Batman</span><span class="breadcrumb-separator">/</span><strong id="current-view-label">Torneos</strong></div>
+        <div id="api-status" class="api-status" role="status" aria-live="polite"><span class="api-status-dot"></span><span class="api-status-label">Sin verificar</span></div>
+      </header>
       <!-- Torneos -->
       <section id="view-tournaments" class="view is-active">
         <header class="view-header">
@@ -42,6 +63,13 @@
         </header>
 
         <form id="form-tournament" class="panel form-inline">
+          <div class="panel-heading form-panel-heading">
+            <div>
+              <span class="section-kicker">Configuración</span>
+              <h2>Crear torneo</h2>
+              <p>Elige una modalidad y define cuántos equipos participarán.</p>
+            </div>
+          </div>
           <div class="field">
             <label for="t-name">Nombre</label>
             <input id="t-name" type="text" placeholder="Copa Arkham" required />
@@ -87,6 +115,13 @@
         </header>
 
         <form id="form-team" class="panel form-inline">
+          <div class="panel-heading form-panel-heading">
+            <div>
+              <span class="section-kicker">Plantilla</span>
+              <h2>Agregar equipo</h2>
+              <p>Registra un equipo para utilizarlo en uno o más torneos.</p>
+            </div>
+          </div>
           <div class="field">
             <label for="team-name">Nombre del equipo</label>
             <input id="team-name" type="text" placeholder="Gothica FC" required />
@@ -128,6 +163,13 @@
         </div>
 
         <form id="form-group" class="panel form-inline">
+          <div class="panel-heading form-panel-heading">
+            <div>
+              <span class="section-kicker">Fase de grupos</span>
+              <h2>Crear grupo</h2>
+              <p>Asigna equipos antes de generar el calendario de partidos.</p>
+            </div>
+          </div>
           <div class="field">
             <label for="group-name">Nombre del grupo</label>
             <input id="group-name" type="text" placeholder="Grupo A" required />
@@ -156,6 +198,13 @@
         </div>
 
         <form id="form-match" class="panel form-inline">
+          <div class="panel-heading form-panel-heading">
+            <div>
+              <span class="section-kicker">Programación</span>
+              <h2>Programar partido</h2>
+              <p>Asocia un encuentro al grupo o a la fase de eliminación.</p>
+            </div>
+          </div>
           <div class="field">
             <label for="match-group">Grupo (opcional)</label>
             <select id="match-group"></select>
@@ -228,7 +277,7 @@
 
   <div id="toast" class="toast" hidden></div>
 
-  <script src="api.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="api.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

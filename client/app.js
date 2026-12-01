@@ -20,12 +20,22 @@ function showToast(message, isError = false) {
 }
 
 function switchView(view) {
+  let activeLabel = "Torneos";
   document.querySelectorAll(".nav-item").forEach((btn) => {
-    btn.classList.toggle("is-active", btn.dataset.view === view);
+    const isActive = btn.dataset.view === view;
+    btn.classList.toggle("is-active", isActive);
+    if (isActive) {
+      btn.setAttribute("aria-current", "page");
+      activeLabel = btn.querySelector(".nav-label")?.textContent?.trim() || activeLabel;
+    } else {
+      btn.removeAttribute("aria-current");
+    }
   });
   document.querySelectorAll(".view").forEach((section) => {
     section.classList.toggle("is-active", section.id === `view-${view}`);
   });
+  const viewLabel = document.getElementById("current-view-label");
+  if (viewLabel) viewLabel.textContent = activeLabel;
 }
 
 async function safeCall(fn, errorPrefix) {
@@ -41,14 +51,17 @@ async function safeCall(fn, errorPrefix) {
 
 async function checkApiHealth() {
   const statusEl = document.getElementById("api-status");
-  statusEl.textContent = "Verificando...";
-  statusEl.className = "api-status";
+  const label = statusEl.querySelector(".api-status-label") || statusEl;
+  label.textContent = "Verificando...";
+  statusEl.className = "api-status checking";
   try {
     await Api.checkHealth();
-    statusEl.textContent = "Conectado";
+    label.textContent = "API conectada";
+    statusEl.classList.remove("checking", "error");
     statusEl.classList.add("ok");
   } catch {
-    statusEl.textContent = "Sin conexión";
+    label.textContent = "API sin conexión";
+    statusEl.classList.remove("checking", "ok");
     statusEl.classList.add("error");
   }
 }
@@ -151,12 +164,17 @@ function renderTournamentsTable() {
       HYBRID: "Round Robin + eliminación",
       NFL: "Híbrido (legacy)",
     };
+    const statusClasses = {
+      NOT_STARTED: "pending",
+      IN_PROGRESS: "progress",
+      FINISHED: "finished",
+    };
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${escapeHtml(t.name)}</td>
-      <td>${escapeHtml(formatLabels[t.format?.type] ?? t.format?.type ?? "-")}</td>
+      <td class="tournament-name">${escapeHtml(t.name)}</td>
+      <td><span class="format-pill">${escapeHtml(formatLabels[t.format?.type] ?? t.format?.type ?? "-")}</span></td>
       <td>
-        <span>${statusLabels[t.status] ?? t.status ?? "-"}</span>
+        <span class="status-pill status-${statusClasses[t.status] ?? "unknown"}">${statusLabels[t.status] ?? t.status ?? "-"}</span>
         ${t.championTeamName ? `<strong class="champion-inline">🏆 ${escapeHtml(t.championTeamName)}</strong>` : ""}
       </td>
       <td class="num">${t.groups?.length ?? 0}</td>

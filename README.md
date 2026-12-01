@@ -28,16 +28,22 @@ cd client
 python3 -m http.server 5500
 ```
 
-Open `http://localhost:5500` in your browser. The client is configured to use
-the API at `http://localhost:5227`.
+Open `http://localhost:5500` in your browser. The client defaults to the API at
+`http://localhost:8080` (Compose/kind). If you run the API directly with `dotnet
+run`, change **URL de la API** to `http://localhost:5227`.
 
 ## Run the development CLI
 
-From the repository root, start the interactive local launcher:
+From the repository root, launch the Bash CLI:
 
 ```bash
-python3 dev.py
+./dev.sh
 ```
+
+It uses `whiptail` for an arrow-key menu with a bright light-gray background and
+dark text when available, and falls back to Bash's numbered menu otherwise. It
+has no Python package dependencies; Python 3 is still used to serve the static Web
+UI and run Locust.
 
 It can start/stop/status the API and database using either Podman Compose or the
 local kind cluster, start/stop the static Web UI, preview and run a SQL query for
@@ -51,9 +57,14 @@ field to `http://localhost:8080` when using Compose or kind.
 The first start prompts for a PostgreSQL password and saves it in the ignored
 `.env` file with owner-only permissions. Kind receives the password as a
 Kubernetes Secret generated at runtime; it is not read from the local-only
-`database/postgres-secret.yml`. Compose and kind stop actions preserve database
-data. Stopping kind scales down the application workloads but leaves the cluster
-and its persistent volume in place.
+`database/postgres-secret.yml`.
+
+When stopping the full stack on either Compose or kind, the CLI asks whether to
+preserve or permanently delete the database data. Choosing **Delete** requires a
+second confirmation. The next start then provisions an empty database and reapplies
+migrations. Stopping only the API or database always preserves the volume. The kind
+cluster itself remains in place. Use **Preserve** for normal stop/start cycles;
+**Delete** removes tournaments, teams, matches, and all other PostgreSQL data.
 
 Kind actions use the `kind-kind` context and may create the `kind` cluster when
 it does not exist. They require `kind`, `kubectl`, and Podman. Compose actions
