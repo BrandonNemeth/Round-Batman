@@ -278,7 +278,10 @@ cluster with the exact `localhost/round-batman:dev` tag.
 
 The API exposes Prometheus metrics at `/metrics`. A local
 `kube-prometheus-stack` installation provides Prometheus and Grafana, and the
-Locust scenario exercises every implemented API route end to end.
+Locust scenario exercises every implemented API route end to end. The staged
+performance report, raw results and reproduction steps are in
+[`reports/README.md`](reports/README.md); the report itself is
+[`reports/REPORTE_RENDIMIENTO.md`](reports/REPORTE_RENDIMIENTO.md).
 
 ```bash
 # Prometheus + Grafana (Grafana: admin/admin).
@@ -293,7 +296,8 @@ python3 -m venv ~/.venvs/round-batman-load
 ~/.venvs/round-batman-load/bin/pip install -r load_test/requirements.txt
 ~/.venvs/round-batman-load/bin/locust -f load_test/locustfile.py \
   --host http://localhost:8080 --tournament-type HYBRID --headless \
-  --users 5 --spawn-rate 1 --run-time 3m --teams-per-tournament 8
+  --users 5 --spawn-rate 1 --run-time 3m --stop-timeout 60 \
+  --teams-per-tournament 8
 ```
 
 | Tool | URL |

@@ -1,0 +1,11 @@
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using "IX_Matches_TournamentId_GroupId" on "Matches"  (cost=0.29..13.62 rows=4 width=178) (actual time=0.019..0.091 rows=496 loops=1)
+   Index Cond: (("TournamentId" = 'db-index-fixture-tournament-001'::text) AND ("GroupId" = 'db-index-fixture-group-001'::text))
+   Buffers: shared hit=16
+ Planning:
+   Buffers: shared hit=180
+ Planning Time: 0.251 ms
+ Execution Time: 0.132 ms
+(7 rows)
+

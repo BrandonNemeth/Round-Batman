@@ -95,6 +95,36 @@ public class PostgresMatchRepository(RoundBatmanDbContext db) : IMatchRepository
         await db.SaveChangesAsync();
     }
 
+    public async Task UpdateRangeAsync(string tournamentId, List<Match> matches)
+    {
+        var trackedMatches = db.ChangeTracker.Entries<Match>()
+            .Where(entry => entry.State != EntityState.Deleted)
+            .ToDictionary(entry => entry.Entity.Id, entry => entry.Entity);
+
+        foreach (var match in matches)
+        {
+            match.TournamentId = tournamentId;
+            if (trackedMatches.TryGetValue(match.Id, out var tracked))
+            {
+                tracked.TournamentId = tournamentId;
+                tracked.GroupId = match.GroupId;
+                tracked.HomeTeamId = match.HomeTeamId;
+                tracked.VisitorTeamId = match.VisitorTeamId;
+                tracked.Stage = match.Stage;
+                tracked.Round = match.Round;
+                tracked.IsBye = match.IsBye;
+                tracked.CompletedAt = match.CompletedAt;
+                tracked.Score.SetResult(match.Score.HomeTeamScore, match.Score.VisitorTeamScore);
+            }
+            else
+            {
+                db.Matches.Update(match);
+            }
+        }
+
+        await db.SaveChangesAsync();
+    }
+
     private async Task EnsureTournamentExists(string tournamentId)
     {
         if (!await db.Tournaments.AnyAsync(tournament => tournament.Id == tournamentId))

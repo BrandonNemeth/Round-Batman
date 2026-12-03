@@ -14,4 +14,5 @@ public interface IMatchRepository
     Task<List<Match>> AddRangeAsync(string tournamentId, List<Match> matches);
     Task<bool> DeleteAsync(string tournamentId, string matchId);
     Task UpdateAsync(string tournamentId, Match match);
+    Task UpdateRangeAsync(string tournamentId, List<Match> matches);
 }

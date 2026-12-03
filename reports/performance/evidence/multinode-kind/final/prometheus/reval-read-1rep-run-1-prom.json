@@ -1,0 +1,64 @@
+{
+  "rps_by_pod": [
+    {
+      "metric": {
+        "pod": "round-batman-api-5f8d7bbf76-zp85v"
+      },
+      "value": [
+        1796279096,
+        "1476.8666666666666"
+      ]
+    }
+  ],
+  "p95_by_pod": [
+    {
+      "metric": {
+        "pod": "round-batman-api-5f8d7bbf76-zp85v"
+      },
+      "value": [
+        1796279096,
+        "0.115996656378601"
+      ]
+    },
+    {
+      "metric": {
+        "pod": "round-batman-api-5f8d7bbf76-sk9x2"
+      },
+      "value": [
+        1796279096,
+        "0.05511715195632384"
+      ]
+    }
+  ],
+  "cpu_by_node": [
+    {
+      "metric": {
+        "node": "round-batman-multi-worker"
+      },
+      "value": [
+        1796279096,
+        "10.001484105702081"
+      ]
+    }
+  ],
+  "mem_by_node": [
+    {
+      "metric": {
+        "node": "round-batman-multi-worker"
+      },
+      "value": [
+        1796279096,
+        "598376448"
+      ]
+    }
+  ],
+  "db_cpu": [
+    {
+      "metric": {},
+      "value": [
+        1796279096,
+        "1.8311957884584447"
+      ]
+    }
+  ]
+}

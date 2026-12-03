@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Moq;
 using RoundBatman.Domain;
+using RoundBatman.Domain.Exceptions;
 using RoundBatman.Repositories;
 using Xunit;
 
@@ -21,6 +22,31 @@ public class TeamDelegateTests
         result.Name.Should().Be("Gothica FC");
         result.Id.Should().NotBeNullOrWhiteSpace();
         repoMock.Verify(r => r.AddAsync(It.Is<Team>(t => t.Name == "Gothica FC")), Times.Once);
+    }
+
+    [Fact]
+    public async Task GenerateAsync_WhenNameIsTakenByAnotherRequest_RetriesWithAnotherName()
+    {
+        var attemptedNames = new List<string>();
+        var repoMock = new Mock<ITeamRepository>();
+        repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync([]);
+        repoMock.Setup(r => r.AddAsync(It.IsAny<Team>()))
+            .ReturnsAsync((Team team) =>
+            {
+                attemptedNames.Add(team.Name);
+                if (attemptedNames.Count == 1)
+                    throw new DuplicateTeamNameException(team.Name);
+                return team;
+            });
+
+        var sut = new TeamDelegate(repoMock.Object);
+
+        var result = await sut.GenerateAsync(1, seed: 7);
+
+        result.Should().ContainSingle();
+        attemptedNames.Should().HaveCount(2);
+        attemptedNames[1].Should().NotBe(attemptedNames[0]);
+        result[0].Name.Should().Be(attemptedNames[1]);
     }
 
     [Fact]

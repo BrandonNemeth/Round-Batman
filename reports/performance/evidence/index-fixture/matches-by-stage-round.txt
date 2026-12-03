@@ -1,0 +1,11 @@
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using "IX_Matches_TournamentId_Stage_Round" on "Matches"  (cost=0.29..716.77 rows=466 width=178) (actual time=0.028..0.099 rows=496 loops=1)
+   Index Cond: (("TournamentId" = 'db-index-fixture-tournament-001'::text) AND (("Stage")::text = 'GROUP'::text) AND ("Round" = 1))
+   Buffers: shared hit=16
+ Planning:
+   Buffers: shared hit=185
+ Planning Time: 0.248 ms
+ Execution Time: 0.137 ms
+(7 rows)
+

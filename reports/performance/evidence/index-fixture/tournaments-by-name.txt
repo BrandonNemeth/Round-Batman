@@ -1,0 +1,14 @@
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=6.32..6.57 rows=100 width=116) (actual time=0.054..0.058 rows=100 loops=1)
+   Sort Key: "Name"
+   Sort Method: quicksort  Memory: 35kB
+   Buffers: shared hit=5
+   ->  Seq Scan on "Tournaments"  (cost=0.00..3.00 rows=100 width=116) (actual time=0.007..0.013 rows=100 loops=1)
+         Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=80
+ Planning Time: 0.137 ms
+ Execution Time: 0.075 ms
+(10 rows)
+

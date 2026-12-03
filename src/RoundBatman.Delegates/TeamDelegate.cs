@@ -37,17 +37,39 @@ public class TeamDelegate(ITeamRepository teamRepository) : ITeamDelegate
             "del Acero", "del Valle", "del Cosmos", "del Barrio", "del Trueno",
         };
 
+        const int maxInsertAttempts = 8;
+
         while (generated.Count < count)
         {
-            var baseName = $"{names[random.Next(names.Length)]} {places[random.Next(places.Length)]}";
-            var name = baseName;
-            var suffix = 2;
-            while (!existingNames.Add(name))
-                name = $"{baseName} {suffix++}";
+            Team? team = null;
 
-            var team = new Team { Id = Guid.NewGuid().ToString(), Name = name };
-            await teamRepository.AddAsync(team);
-            generated.Add(team);
+            for (var attempt = 1; attempt <= maxInsertAttempts; attempt++)
+            {
+                var baseName = $"{names[random.Next(names.Length)]} {places[random.Next(places.Length)]}";
+                var name = baseName;
+                var suffix = 2;
+                while (!existingNames.Add(name))
+                    name = $"{baseName} {suffix++}";
+
+                team = new Team { Id = Guid.NewGuid().ToString(), Name = name };
+
+                try
+                {
+                    await teamRepository.AddAsync(team);
+                    break;
+                }
+                catch (DuplicateTeamNameException)
+                {
+                    // Another request inserted this name between our read and
+                    // insert. existingNames already contains it, so the next
+                    // attempt picks a suffixed name.
+                    team = null;
+                    if (attempt == maxInsertAttempts)
+                        throw;
+                }
+            }
+
+            generated.Add(team!);
         }
 
         return generated;

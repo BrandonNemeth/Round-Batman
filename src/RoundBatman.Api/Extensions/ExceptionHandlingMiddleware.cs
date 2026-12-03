@@ -18,6 +18,10 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
         {
             await WriteProblemAsync(context, StatusCodes.Status422UnprocessableEntity, "Business Rule Violation", ex.Message);
         }
+        catch (DuplicateTeamNameException ex)
+        {
+            await WriteProblemAsync(context, StatusCodes.Status409Conflict, "Duplicate Team Name", ex.Message);
+        }
         catch (ArgumentException ex)
         {
             await WriteProblemAsync(context, StatusCodes.Status400BadRequest, "Invalid Request", ex.Message);
@@ -32,7 +36,6 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
     private static Task WriteProblemAsync(HttpContext context, int statusCode, string title, string detail)
     {
         context.Response.StatusCode = statusCode;
-        context.Response.ContentType = "application/problem+json";
 
         var problem = new
         {
@@ -42,6 +45,9 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
             detail,
         };
 
-        return context.Response.WriteAsJsonAsync(problem);
+        return context.Response.WriteAsJsonAsync(
+            problem,
+            options: null,
+            contentType: "application/problem+json");
     }
 }

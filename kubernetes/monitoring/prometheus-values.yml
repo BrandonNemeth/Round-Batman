@@ -6,7 +6,8 @@
 #     -f kubernetes/monitoring/prometheus-values.yml
 #
 # kind.yml maps host :3000 -> NodePort 30030 (Grafana) and
-# host :9090 -> NodePort 30090 (Prometheus).
+# host :9090 -> NodePort 30090 (Prometheus). For kind-multinode.yml, use
+# port-forwards to 3001/9091 as described in reports/README.md.
 grafana:
   # Local development only. Change this before exposing Grafana anywhere else.
   adminPassword: admin
@@ -43,6 +44,13 @@ prometheus:
       requests:
         cpu: 200m
         memory: 512Mi
+
+# Watch the application namespace for the API's ServiceMonitor.
+prometheusOperator:
+  namespaces:
+    releaseNamespace: true
+    additional:
+      - round-batman
 
 # Keep the local stack small; alerting is not part of this setup.
 alertmanager:

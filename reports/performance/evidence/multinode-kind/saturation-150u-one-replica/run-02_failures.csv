@@ -1,0 +1,3 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,POST /teams/generate,"CatchResponseError('Expected HTTP 200, got 500: {""type"":""https://tools.ietf.org/html/rfc7231#section-6.5.1"",""title"":""Internal Server Error"",""status"":500,""detail"":""An unexpected error occurred.""}')",12,2026-12-03T05:18:00Z,2026-12-03T05:18:51Z
+SCENARIO,Full API lifecycle,"ScenarioFailed('POST /teams/generate: Expected HTTP 200, got 500: {""type"":""https://tools.ietf.org/html/rfc7231#section-6.5.1"",""title"":""Internal Server Error"",""status"":500,""detail"":""An unexpected error occurred.""}')",12,2026-12-03T05:18:00Z,2026-12-03T05:18:51Z

@@ -1,0 +1,18 @@
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=39.63..39.68 rows=20 width=213) (actual time=0.071..0.073 rows=20 loops=1)
+   Buffers: shared hit=39
+   ->  Sort  (cost=39.63..39.68 rows=20 width=213) (actual time=0.070..0.071 rows=20 loops=1)
+         Sort Key: "CompletedAt" DESC, "Id"
+         Sort Method: quicksort  Memory: 30kB
+         Buffers: shared hit=39
+         ->  Seq Scan on "Matches"  (cost=0.00..39.20 rows=20 width=213) (actual time=0.026..0.053 rows=20 loops=1)
+               Filter: (("CompletedAt" IS NOT NULL) AND ("TournamentId" = 'a9fe91e8-45bc-408f-b438-63696aa91b29'::text))
+               Rows Removed by Filter: 476
+               Buffers: shared hit=33
+ Planning:
+   Buffers: shared hit=218
+ Planning Time: 0.290 ms
+ Execution Time: 0.091 ms
+(14 rows)
+
