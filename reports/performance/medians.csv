@@ -1,0 +1,19 @@
+experiment,configuration,runs,users,api_replicas,locust_processes,duration_s,http_requests,http_failures,http_rps_median,http_rps_min,http_rps_max,http_p95_ms_median,http_avg_ms_median,cycle_avg_ms_median,cycle_p95_ms_median,notes
+baseline-compose,compose-1-api,3,5,,1,120,47190,0,131.29,130.58,135.03,6.0,6.75,196.79,220.0,Baseline original del reporte
+split-query-compose,compose-1-api,3,5,,1,120,47570,2,133.62,133.02,134.1,5.0,6.23,181.74,210.0,Optimización 1
+team-query-compose,compose-1-api,3,5,,1,120,46980,0,130.97,130.67,133.49,5.0,6.06,176.67,200.0,Optimización 2
+batch-simulation-compose,compose-1-api,3,5,,1,120,49301,0,138.28,138.09,138.56,5.0,3.9,114.08,130.0,Optimización 3; baseline final de Compose
+fixture32-before,compose-1-api,3,5,,1,30,1955,0,22.53,22.28,22.65,63.0,55.39,,,Fixture de 32 equipos antes de optimizar
+fixture32-split-query,compose-1-api,3,5,,1,30,2606,0,29.95,29.72,30.16,6.0,4.82,,,Fixture de 32 equipos con AsSplitQuery
+fixture32-team-query,compose-1-api,3,5,,1,30,2606,0,29.83,29.83,30.27,6.0,4.31,,,Fixture de 32 equipos con consulta acotada
+multinode-reference-1rep,kind-1-replica,3,5,1,1,120,47577,0,134.91,130.63,135.59,6.0,4.41,129.08,140.0,Carga de referencia en kind
+multinode-reference-2rep,kind-2-replicas,3,5,2,1,120,48052,0,134.64,133.38,135.85,6.0,4.36,127.64,150.0,Carga de referencia en kind
+multinode-saturation-40u-1rep,kind-1-replica,3,40,1,1,60,184356,4,1035.38,1023.81,1063.0,6.0,4.66,136.27,190.0,Exploratoria previa a la corrección de nombres
+multinode-saturation-40u-2rep,kind-2-replicas,3,40,2,1,60,184961,2,1044.88,1038.3,1049.42,6.0,4.73,138.06,190.0,Exploratoria previa a la corrección de nombres
+multinode-saturation-150u-1rep-prefix,kind-1-replica,3,150,1,1,60,471553,54,2605.55,2578.82,2689.64,32.0,34.62,1007.8,1500.0,Previa a la corrección de la carrera de nombres
+multinode-saturation-150u-2rep-pool-before,kind-2-replicas,3,150,2,1,60,444152,76,2460.48,2434.7,2474.52,38.0,40.12,1168.52,1700.0,Pool de conexiones sin límite; 503
+multinode-saturation-150u-2rep-pool-after,kind-2-replicas,3,150,2,1,60,453804,58,2526.02,2473.77,2532.22,36.0,37.51,1089.23,1600.0,Pool corregido; aún con la carrera de nombres
+multinode-saturation-150u-1rep-final,kind-1-replica,3,150,1,1,60,473162,0,2599.55,2575.61,2679.75,33.0,34.65,1009.56,1600.0,Imagen final
+multinode-saturation-150u-2rep-final,kind-2-replicas,3,150,2,1,60,451171,0,2507.27,2461.63,2519.16,34.0,38.9,1135.79,1600.0,Imagen final
+multinode-read-scaling-1rep,kind-1-replica,3,400,1,4,60,242793,0,1343.03,1342.11,1351.48,180.0,89.05,,,Perfil de solo lectura; 4 procesos Locust
+multinode-read-scaling-2rep,kind-2-replicas,3,400,2,4,60,288738,0,1592.34,1590.12,1621.76,110.0,51.87,,,Perfil de solo lectura; 4 procesos Locust

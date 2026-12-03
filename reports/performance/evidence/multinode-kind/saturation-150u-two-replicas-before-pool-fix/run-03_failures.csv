@@ -1,0 +1,7 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,GET /health/db,"CatchResponseError('Expected HTTP 200, got 503: {""status"":""error"",""database"":""unavailable""}')",8,2026-12-03T05:21:39Z,2026-12-03T05:22:10Z
+POST,POST /teams,"CatchResponseError('Expected HTTP 201, got 500: {""type"":""https://tools.ietf.org/html/rfc7231#section-6.5.1"",""title"":""Internal Server Error"",""status"":500,""detail"":""An unexpected error occurred.""}')",1,2026-12-03T05:21:39Z,2026-12-03T05:21:39Z
+POST,POST /teams/generate,"CatchResponseError('Expected HTTP 200, got 500: {""type"":""https://tools.ietf.org/html/rfc7231#section-6.5.1"",""title"":""Internal Server Error"",""status"":500,""detail"":""An unexpected error occurred.""}')",7,2026-12-03T05:21:19Z,2026-12-03T05:22:14Z
+SCENARIO,Full API lifecycle,"ScenarioFailed('POST /teams/generate: Expected HTTP 200, got 500: {""type"":""https://tools.ietf.org/html/rfc7231#section-6.5.1"",""title"":""Internal Server Error"",""status"":500,""detail"":""An unexpected error occurred.""}')",7,2026-12-03T05:21:19Z,2026-12-03T05:22:14Z
+SCENARIO,Full API lifecycle,"ScenarioFailed('GET /health/db: Expected HTTP 200, got 503: {""status"":""error"",""database"":""unavailable""}')",8,2026-12-03T05:21:39Z,2026-12-03T05:22:10Z
+SCENARIO,Full API lifecycle,"ScenarioFailed('POST /teams: Expected HTTP 201, got 500: {""type"":""https://tools.ietf.org/html/rfc7231#section-6.5.1"",""title"":""Internal Server Error"",""status"":500,""detail"":""An unexpected error occurred.""}')",1,2026-12-03T05:21:39Z,2026-12-03T05:21:39Z

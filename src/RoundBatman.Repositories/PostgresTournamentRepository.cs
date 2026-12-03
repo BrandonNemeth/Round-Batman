@@ -38,5 +38,6 @@ public class PostgresTournamentRepository(RoundBatmanDbContext db) : ITournament
         db.Tournaments
             .Include(tournament => tournament.Groups)
                 .ThenInclude(group => group.Teams)
-            .Include(tournament => tournament.Matches);
+            .Include(tournament => tournament.Matches)
+            .AsSplitQuery();
 }

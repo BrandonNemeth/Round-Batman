@@ -67,7 +67,7 @@ scenarios; requests inside a scenario run in sequence.
 ```bash
 ~/.venvs/round-batman-load/bin/locust -f load_test/locustfile.py \
   --host http://localhost:8080 --tournament-type HYBRID \
-  --headless --users 5 --spawn-rate 1 --run-time 2m \
+  --headless --users 5 --spawn-rate 1 --run-time 2m --stop-timeout 60 \
   --teams-per-tournament 8 \
   --csv /tmp/round-batman-load --html /tmp/round-batman-load.html
 ```
@@ -99,12 +99,63 @@ A single scenario performs roughly:
 - The default cleanup makes repeated benchmark runs comparable. With
   `--keep-data`, `GET /teams` and `GET /tournaments` grow over time and their
   cost increases.
+- Use `--stop-timeout 60` in headless runs. When `--run-time` expires, this lets
+  an active scenario finish and execute its cleanup instead of terminating the
+  user mid-workflow. Increase it if a full scenario can take longer than a minute.
 - `POST /teams/generate` creates globally unique team names by checking the
-  current table. Very high concurrency can race on the unique name index; a
-  failure there is an application/database finding, not a Locust bug.
+  current table. Concurrent requests can still race on the unique name index;
+  the repository detects the PostgreSQL `23505` violation and the delegate
+  retries with a new suffix (up to eight attempts). A repeated `409 Conflict`
+  means those retries were exhausted, not that Locust failed.
 - The synthetic `SCENARIO` samples contribute to Locust's aggregate
   statistics. Filter by request type when calculating HTTP-only throughput.
 - Importing the script does not generate load.
+
+## Focused read profile for a large tournament
+
+Use this only with a disposable/test database. It creates 32 fixture teams, one Round Robin tournament, 496 matches, and completes 20 matches for the recent-history query. Keep the fixture manifest so it can be removed afterward:
+
+```bash
+python3 load_test/seed_read_fixture.py seed \
+  --host http://localhost:8080 \
+  --manifest /tmp/round-batman-read-fixture.json
+
+export ROUND_BATMAN_TOURNAMENT_ID="$(python3 -c 'import json; print(json.load(open("/tmp/round-batman-read-fixture.json"))["tournament_id"])')"
+
+~/.venvs/round-batman-load/bin/locust \
+  -f load_test/tournament_read_profile.py --host http://localhost:8080 \
+  --headless --users 5 --spawn-rate 1 --run-time 30s --stop-timeout 60 \
+  --csv /tmp/round-batman-read --html /tmp/round-batman-read.html
+
+python3 load_test/seed_read_fixture.py cleanup \
+  --host http://localhost:8080 \
+  --manifest /tmp/round-batman-read-fixture.json
+```
+
+The profile is read-only and checks that the tournament contains 32 teams and 496 matches, and that `/matches/recent` returns the 20 completed matches. Its request names are stable for before/after comparison. Verify the isolated database is empty after cleanup.
+
+For high-concurrency read tests, add `--processes 4` to the Locust command. A
+single Locust process saturates one CPU core at roughly 830 req/s and emits a
+high-CPU warning; multiple processes keep the generator from becoming the
+bottleneck. The multi-node measurements and their reproduction steps are
+documented in [`reports/README.md`](../reports/README.md).
+
+## Database index-plan fixture
+
+Use this only on a disposable database. It seeds 100 maximum-size Round Robin tournaments (3,200 teams and 49,600 completed matches) so PostgreSQL can choose between index and sequential scans:
+
+```bash
+podman exec -i <postgres-container> psql -v ON_ERROR_STOP=1 \
+  -U roundbatman -d roundbatman < load_test/seed_index_fixture.sql
+
+podman exec -i <postgres-container> psql -v ON_ERROR_STOP=1 \
+  -U roundbatman -d roundbatman < load_test/index_query_plans.sql
+
+podman exec -i <postgres-container> psql -v ON_ERROR_STOP=1 \
+  -U roundbatman -d roundbatman < load_test/cleanup_index_fixture.sql
+```
+
+The second command captures `EXPLAIN (ANALYZE, BUFFERS)` for recent matches, matches by group, matches by stage/round, and tournament-name ordering. It also runs a diagnostic recent-matches query with index scans disabled for comparison; the setting is reset in that psql session. Verify fixture cleanup before using the database again.
 
 ## Monitoring the run
 

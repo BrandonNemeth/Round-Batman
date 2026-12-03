@@ -78,12 +78,11 @@ public class MatchDelegate(
             throw new BusinessRuleException("Max goals must be between 1 and 20.");
 
         var random = seed.HasValue ? new Random(seed.Value) : Random.Shared;
-        var processed = new HashSet<string>();
 
         while (true)
         {
             var pending = (await matchRepository.GetAllAsync(tournamentId))
-                .Where(match => !match.IsCompleted && !match.IsBye && processed.Add(match.Id))
+                .Where(match => !match.IsCompleted && !match.IsBye)
                 .ToList();
             if (pending.Count == 0)
                 break;
@@ -95,8 +94,12 @@ public class MatchDelegate(
                 if (match.Stage == MatchStage.KNOCKOUT && homeScore == visitorScore)
                     visitorScore = (visitorScore + 1) % (maxGoals + 1);
 
-                await UpdateScoreAsync(tournamentId, match.Id, homeScore, visitorScore);
+                match.Score.SetResult(homeScore, visitorScore);
+                match.CompletedAt = DateTimeOffset.UtcNow;
             }
+
+            await matchRepository.UpdateRangeAsync(tournamentId, pending);
+            await AdvanceTournamentAsync(tournamentId);
         }
 
         return await matchRepository.GetAllAsync(tournamentId);
@@ -137,7 +140,7 @@ public class MatchDelegate(
 
         var tournament = await tournamentRepository.GetByIdAsync(tournamentId)
             ?? throw new NotFoundException($"Tournament {tournamentId} not found.");
-        var matches = await matchRepository.GetAllAsync(tournamentId);
+        var matches = tournament.Matches;
         var groupMatches = matches.Where(match => match.Stage == MatchStage.GROUP).ToList();
 
         if (tournament.Groups.Count != tournament.Format.NumberOfGroups ||

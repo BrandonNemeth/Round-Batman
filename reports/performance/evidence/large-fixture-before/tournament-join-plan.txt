@@ -1,0 +1,41 @@
+                                                                   QUERY PLAN                                                                   
+------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=72.52..73.76 rows=496 width=247) (actual time=31.020..32.482 rows=15872 loops=1)
+   Sort Key: g."Id", gt."GroupId", gt."TeamsId", m."Id"
+   Sort Method: external merge  Disk: 3880kB
+   Buffers: shared hit=1063, temp read=485 written=486
+   ->  Nested Loop Left Join  (cost=3.10..50.31 rows=496 width=247) (actual time=0.053..2.444 rows=15872 loops=1)
+         Buffers: shared hit=1060
+         ->  Nested Loop Left Join  (cost=3.10..6.15 rows=1 width=202) (actual time=0.039..0.062 rows=32 loops=1)
+               Buffers: shared hit=4
+               ->  Seq Scan on "Tournaments" t  (cost=0.00..1.59 rows=1 width=37) (actual time=0.006..0.007 rows=1 loops=1)
+                     Filter: ("Id" = 'a9fe91e8-45bc-408f-b438-63696aa91b29'::text)
+                     Buffers: shared hit=1
+               ->  Hash Right Join  (cost=3.10..4.55 rows=1 width=202) (actual time=0.032..0.051 rows=32 loops=1)
+                     Hash Cond: (tm."Id" = gt."TeamsId")
+                     Buffers: shared hit=3
+                     ->  Seq Scan on "Teams" tm  (cost=0.00..1.32 rows=32 width=91) (actual time=0.001..0.003 rows=32 loops=1)
+                           Buffers: shared hit=1
+                     ->  Hash  (cost=3.09..3.09 rows=1 width=148) (actual time=0.025..0.027 rows=32 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 14kB
+                           Buffers: shared hit=2
+                           ->  Hash Right Join  (cost=1.68..3.09 rows=1 width=148) (actual time=0.013..0.022 rows=32 loops=1)
+                                 Hash Cond: (gt."GroupId" = g."Id")
+                                 Buffers: shared hit=2
+                                 ->  Seq Scan on "GroupTeams" gt  (cost=0.00..1.32 rows=32 width=74) (actual time=0.001..0.003 rows=32 loops=1)
+                                       Buffers: shared hit=1
+                                 ->  Hash  (cost=1.66..1.66 rows=1 width=74) (actual time=0.006..0.007 rows=1 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                       Buffers: shared hit=1
+                                       ->  Seq Scan on "Groups" g  (cost=0.00..1.66 rows=1 width=74) (actual time=0.001..0.002 rows=1 loops=1)
+                                             Filter: ("TournamentId" = 'a9fe91e8-45bc-408f-b438-63696aa91b29'::text)
+                                             Buffers: shared hit=1
+         ->  Seq Scan on "Matches" m  (cost=0.00..39.20 rows=496 width=82) (actual time=0.002..0.046 rows=496 loops=32)
+               Filter: ("TournamentId" = 'a9fe91e8-45bc-408f-b438-63696aa91b29'::text)
+               Buffers: shared hit=1056
+ Planning:
+   Buffers: shared hit=400
+ Planning Time: 0.615 ms
+ Execution Time: 33.526 ms
+(37 rows)
+

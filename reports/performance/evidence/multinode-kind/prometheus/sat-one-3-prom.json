@@ -1,0 +1,44 @@
+{
+  "rps_by_pod": [
+    {
+      "metric": {
+        "pod": "round-batman-api-6ddcb986b7-q6x6n"
+      },
+      "value": [
+        1796274825,
+        "1083.0666666666666"
+      ]
+    }
+  ],
+  "cpu_by_node": [
+    {
+      "metric": {
+        "node": "round-batman-multi-worker"
+      },
+      "value": [
+        1796274825,
+        "0.9037751633052027"
+      ]
+    }
+  ],
+  "mem_by_node": [
+    {
+      "metric": {
+        "node": "round-batman-multi-worker"
+      },
+      "value": [
+        1796274825,
+        "154521600"
+      ]
+    }
+  ],
+  "db_cpu": [
+    {
+      "metric": {},
+      "value": [
+        1796274825,
+        "0.5294397309170777"
+      ]
+    }
+  ]
+}

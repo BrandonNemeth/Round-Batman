@@ -11,10 +11,10 @@ public static class MatchRoutes
     {
         var group = app.MapGroup("/tournaments/{tournamentId}/matches");
 
-        group.MapGet("/", async (string tournamentId, IMatchDelegate matchDelegate, ITournamentDelegate tournamentDelegate) =>
+        group.MapGet("/", async (string tournamentId, IMatchDelegate matchDelegate, IGroupDelegate groupDelegate) =>
         {
             var matches = await matchDelegate.GetAllAsync(tournamentId);
-            var teamsById = await BuildTeamsByIdAsync(tournamentId, tournamentDelegate);
+            var teamsById = await BuildTeamsByIdAsync(tournamentId, groupDelegate);
 
             return Results.Ok(matches.Select(m => m.ToDto(
                 teamsById.GetValueOrDefault(m.HomeTeamId),
@@ -22,10 +22,10 @@ public static class MatchRoutes
         });
 
         group.MapGet("/recent", async (
-            string tournamentId, IMatchDelegate matchDelegate, ITournamentDelegate tournamentDelegate) =>
+            string tournamentId, IMatchDelegate matchDelegate, IGroupDelegate groupDelegate) =>
         {
             var matches = await matchDelegate.GetRecentCompletedAsync(tournamentId);
-            var teamsById = await BuildTeamsByIdAsync(tournamentId, tournamentDelegate);
+            var teamsById = await BuildTeamsByIdAsync(tournamentId, groupDelegate);
 
             return Results.Ok(matches.Select(match => match.ToDto(
                 teamsById.GetValueOrDefault(match.HomeTeamId),
@@ -33,23 +33,23 @@ public static class MatchRoutes
         });
 
         group.MapGet("/{matchId}", async (
-            string tournamentId, string matchId, IMatchDelegate matchDelegate, ITournamentDelegate tournamentDelegate) =>
+            string tournamentId, string matchId, IMatchDelegate matchDelegate, IGroupDelegate groupDelegate) =>
         {
             var match = await matchDelegate.GetByIdAsync(tournamentId, matchId);
             if (match is null)
                 return Results.NotFound();
 
-            var teamsById = await BuildTeamsByIdAsync(tournamentId, tournamentDelegate);
+            var teamsById = await BuildTeamsByIdAsync(tournamentId, groupDelegate);
             return Results.Ok(match.ToDto(
                 teamsById.GetValueOrDefault(match.HomeTeamId),
                 teamsById.GetValueOrDefault(match.VisitorTeamId)));
         });
 
         group.MapPost("/", async (
-            string tournamentId, CreateMatchDto dto, IMatchDelegate matchDelegate, ITournamentDelegate tournamentDelegate) =>
+            string tournamentId, CreateMatchDto dto, IMatchDelegate matchDelegate, IGroupDelegate groupDelegate) =>
         {
             var match = await matchDelegate.CreateAsync(tournamentId, dto.GroupId, dto.HomeTeamId, dto.VisitorTeamId);
-            var teamsById = await BuildTeamsByIdAsync(tournamentId, tournamentDelegate);
+            var teamsById = await BuildTeamsByIdAsync(tournamentId, groupDelegate);
 
             return Results.Created(
                 $"/tournaments/{tournamentId}/matches/{match.Id}",
@@ -59,10 +59,10 @@ public static class MatchRoutes
 
         group.MapPatch("/{matchId}/score", async (
             string tournamentId, string matchId, UpdateScoreDto dto,
-            IMatchDelegate matchDelegate, ITournamentDelegate tournamentDelegate) =>
+            IMatchDelegate matchDelegate, IGroupDelegate groupDelegate) =>
         {
             var updated = await matchDelegate.UpdateScoreAsync(tournamentId, matchId, dto.HomeTeamScore, dto.VisitorTeamScore);
-            var teamsById = await BuildTeamsByIdAsync(tournamentId, tournamentDelegate);
+            var teamsById = await BuildTeamsByIdAsync(tournamentId, groupDelegate);
 
             return Results.Ok(updated.ToDto(
                 teamsById.GetValueOrDefault(updated.HomeTeamId),
@@ -72,11 +72,11 @@ public static class MatchRoutes
 
         group.MapPost("/simulate-results", async (
             string tournamentId, SimulateResultsDto dto, IMatchDelegate matchDelegate,
-            ITournamentDelegate tournamentDelegate) =>
+            IGroupDelegate groupDelegate) =>
         {
             var matches = await matchDelegate.SimulatePendingResultsAsync(
                 tournamentId, dto.Seed, dto.MaxGoals);
-            var teamsById = await BuildTeamsByIdAsync(tournamentId, tournamentDelegate);
+            var teamsById = await BuildTeamsByIdAsync(tournamentId, groupDelegate);
             return Results.Ok(matches.Select(match => match.ToDto(
                 teamsById.GetValueOrDefault(match.HomeTeamId),
                 teamsById.GetValueOrDefault(match.VisitorTeamId))));
@@ -89,14 +89,11 @@ public static class MatchRoutes
 
 
     private static async Task<Dictionary<string, Team>> BuildTeamsByIdAsync(
-        string tournamentId, ITournamentDelegate tournamentDelegate)
+        string tournamentId, IGroupDelegate groupDelegate)
     {
-        var tournament = await tournamentDelegate.GetByIdAsync(tournamentId);
-        if (tournament is null)
-            return new Dictionary<string, Team>();
-
-        return tournament.Groups
-            .SelectMany(g => g.Teams)
+        var groups = await groupDelegate.GetAllAsync(tournamentId);
+        return groups
+            .SelectMany(group => group.Teams)
             .GroupBy(t => t.Id)
             .ToDictionary(g => g.Key, g => g.First());
     }

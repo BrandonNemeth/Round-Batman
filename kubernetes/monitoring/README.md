@@ -14,6 +14,21 @@ cluster and scrapes the Round-Batman API's `/metrics` endpoint.
 The values file disables Alertmanager and persistent storage to keep the local
 stack small. Metrics are lost when the Prometheus Pod is replaced.
 
+The multi-node cluster used for the performance report
+([`kind-multinode.yml`](../../kind-multinode.yml)) only maps the API on host
+`:8081`. For that cluster, reach the monitoring services with port-forwards on
+different host ports so they do not collide with a single-node cluster:
+
+```bash
+kubectl --context kind-round-batman-multi -n monitoring \
+  port-forward service/monitoring-grafana 3001:80
+kubectl --context kind-round-batman-multi -n monitoring \
+  port-forward service/monitoring-kube-prometheus-prometheus 9091:9090
+```
+
+Grafana is then at `http://localhost:3001` and Prometheus at
+`http://localhost:9091`.
+
 ## 1. Install the stack
 
 Requires Helm 3+ and the cluster created with the current `kind.yml`.
@@ -72,7 +87,8 @@ kubectl apply -f kubernetes/monitoring/round-batman-dashboard.yml
 Prometheus discovers the `round-batman-api` Service because it has the
 `app: round-batman-api` label and the ServiceMonitor is labelled
 `release: monitoring`. Check **Status → Targets** in Prometheus; the
-`round-batman/round-batman-api` target should be `UP`.
+`round-batman/round-batman-api` target should be `UP`. With two API replicas,
+expect **two** `UP` targets, one per pod.
 
 Grafana's dashboard sidecar discovers the dashboard ConfigMap automatically.
 Open **Dashboards → Round-Batman / API and database**.
@@ -87,7 +103,7 @@ From the repository root:
 ```bash
 ~/.venvs/round-batman-load/bin/locust -f load_test/locustfile.py \
   --host http://localhost:8080 \
-  --headless --users 5 --spawn-rate 1 --run-time 5m \
+  --headless --users 5 --spawn-rate 1 --run-time 5m --stop-timeout 60 \
   --teams-per-tournament 8 \
   --csv /tmp/round-batman-load --html /tmp/round-batman-load.html
 ```
@@ -97,7 +113,8 @@ Open Grafana with a 5–15 minute time range. The dashboard shows:
 - HTTP request rate by route.
 - p95 request latency by route.
 - 5xx error ratio.
-- API Pod CPU and memory.
+- API Pod CPU and memory, plus request rate and p95 latency by pod.
+- API replica count, CPU and memory by node (for multi-node runs).
 - Available API replicas (HPA / rollout).
 - PostgreSQL Pod CPU and memory.
 - Container restarts.

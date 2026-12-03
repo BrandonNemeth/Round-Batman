@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using RoundBatman.Domain;
+using RoundBatman.Domain.Exceptions;
 
 namespace RoundBatman.Repositories;
 
@@ -14,7 +16,24 @@ public class PostgresTeamRepository(RoundBatmanDbContext db) : ITeamRepository
     public async Task<Team> AddAsync(Team team)
     {
         db.Teams.Add(team);
-        await db.SaveChangesAsync();
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: "IX_Teams_Name",
+            })
+        {
+            // The insert failed, so detach the entity before the caller retries
+            // with another name; otherwise EF Core would try to insert it again.
+            db.Entry(team).State = EntityState.Detached;
+            throw new DuplicateTeamNameException(team.Name);
+        }
+
         return team;
     }
 

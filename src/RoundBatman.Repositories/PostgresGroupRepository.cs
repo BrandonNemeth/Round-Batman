@@ -9,7 +9,9 @@ public class PostgresGroupRepository(RoundBatmanDbContext db) : IGroupRepository
     public async Task<List<Group>> GetAllAsync(string tournamentId)
     {
         await EnsureTournamentExists(tournamentId);
-        return await Query().Where(group => group.TournamentId == tournamentId).ToListAsync();
+        return await Query().AsNoTracking()
+            .Where(group => group.TournamentId == tournamentId)
+            .ToListAsync();
     }
 
     public async Task<Group?> GetByIdAsync(GroupRepositoryKey key)

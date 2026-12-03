@@ -247,6 +247,50 @@ public class MatchDelegateTests
     }
 
     [Fact]
+    public async Task SimulatePendingResultsAsync_BatchesResultsAndFinishesHybridTournament()
+    {
+        var teams = Enumerable.Range(1, 4)
+            .Select(index => new Team { Id = $"t{index}", Name = $"Team {index}" })
+            .ToList();
+        var group = new Group { Id = "g1", TournamentId = "tour1", Teams = teams };
+        var tournament = new Tournament
+        {
+            Id = "tour1",
+            Format = new TournamentFormat
+            {
+                Type = TournamentType.HYBRID,
+                NumberOfGroups = 1,
+                MaxTeamsPerGroup = 4,
+            },
+            Groups = [group],
+            Matches = RoundRobinScheduler.GenerateSchedule(teams)
+                .Select((pairing, index) => new DomainMatch
+                {
+                    Id = $"m{index}",
+                    TournamentId = "tour1",
+                    GroupId = "g1",
+                    HomeTeamId = pairing.HomeTeamId,
+                    VisitorTeamId = pairing.VisitorTeamId,
+                })
+                .ToList(),
+        };
+        var store = new InMemoryDataStore();
+        store.Tournaments[tournament.Id] = tournament;
+        var groupRepo = new GroupRepository(store);
+        var matchRepo = new MatchRepository(store);
+        var tournamentRepo = new TournamentRepository(store);
+        var sut = new MatchDelegate(matchRepo, groupRepo, tournamentRepo);
+
+        var result = await sut.SimulatePendingResultsAsync("tour1", seed: 42);
+
+        result.Should().HaveCount(7);
+        result.Should().OnlyContain(match => match.IsCompleted);
+        result.Should().ContainSingle(match => match.Stage == MatchStage.KNOCKOUT);
+        tournament.ChampionTeamId.Should().NotBeNullOrEmpty();
+        tournament.Status.Should().Be(TournamentStatus.FINISHED);
+    }
+
+    [Fact]
     public async Task UpdateScoreAsync_WhenGroupPhaseCompletes_CreatesFirstKnockoutRound()
     {
         var teams = Enumerable.Range(1, 4)

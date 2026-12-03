@@ -48,7 +48,10 @@ spec:
                   key: password
             # $(POSTGRES_PASSWORD) is expanded from the value defined above.
             - name: ConnectionStrings__RoundBatman
-              value: "Host=round-batman-db;Port=5432;Database=roundbatman;Username=roundbatman;Password=$(POSTGRES_PASSWORD)"
+              # PostgreSQL allows 100 connections. Keep each replica's pool
+              # bounded so an HPA scale-out cannot exhaust the shared server:
+              # replicas * Maximum Pool Size must stay below ~97.
+              value: "Host=round-batman-db;Port=5432;Database=roundbatman;Username=roundbatman;Password=$(POSTGRES_PASSWORD);Maximum Pool Size=40"
           readinessProbe:
             httpGet:
               path: /health

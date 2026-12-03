@@ -64,4 +64,16 @@ public class MatchRepository(InMemoryDataStore store) : IMatchRepository
         if (index >= 0) tournament.Matches[index] = match;
         return Task.CompletedTask;
     }
+
+    public Task UpdateRangeAsync(string tournamentId, List<Match> matches)
+    {
+        var tournament = GetTournamentOrThrow(tournamentId);
+        foreach (var match in matches)
+        {
+            match.TournamentId = tournamentId;
+            var index = tournament.Matches.FindIndex(existing => existing.Id == match.Id);
+            if (index >= 0) tournament.Matches[index] = match;
+        }
+        return Task.CompletedTask;
+    }
 }
