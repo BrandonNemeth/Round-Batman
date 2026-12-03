@@ -5,13 +5,24 @@ const Api = (() => {
     return document.getElementById("api-base").value.replace(/\/$/, "");
   }
 
+  function connectionError() {
+    return new Error(
+      `No se pudo conectar con la API en ${baseUrl()}. Verifica que esté activa, que la URL sea correcta y que CORS permita este cliente.`
+    );
+  }
+
   async function request(method, path, body) {
     const url = `${baseUrl()}${path}`;
-    const res = await fetch(url, {
-      method,
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    let res;
+    try {
+      res = await fetch(url, {
+        method,
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch {
+      throw connectionError();
+    }
 
     if (res.status === 204) return null;
 
@@ -31,8 +42,13 @@ const Api = (() => {
   }
 
   async function checkHealth() {
-    const res = await fetch(`${baseUrl()}/health`);
-    if (!res.ok) throw new Error("Health check failed");
+    let res;
+    try {
+      res = await fetch(`${baseUrl()}/health`);
+    } catch {
+      throw connectionError();
+    }
+    if (!res.ok) throw new Error(`Health check failed (${res.status})`);
     return res.text();
   }
 
@@ -62,6 +78,7 @@ const Api = (() => {
 
     // Matches
     getMatches: (tournamentId) => request("GET", `/tournaments/${tournamentId}/matches`),
+    getRecentMatches: (tournamentId) => request("GET", `/tournaments/${tournamentId}/matches/recent`),
     createMatch: (tournamentId, dto) => request("POST", `/tournaments/${tournamentId}/matches`, dto),
     updateScore: (tournamentId, matchId, dto) =>
       request("PATCH", `/tournaments/${tournamentId}/matches/${matchId}/score`, dto),

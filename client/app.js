@@ -5,6 +5,7 @@ const state = {
   selectedTournamentId: null,
   groups: [],
   matches: [],
+  recentMatches: [],
 };
 
 // --- Utilidades de UI ---
@@ -19,12 +20,22 @@ function showToast(message, isError = false) {
 }
 
 function switchView(view) {
+  let activeLabel = "Torneos";
   document.querySelectorAll(".nav-item").forEach((btn) => {
-    btn.classList.toggle("is-active", btn.dataset.view === view);
+    const isActive = btn.dataset.view === view;
+    btn.classList.toggle("is-active", isActive);
+    if (isActive) {
+      btn.setAttribute("aria-current", "page");
+      activeLabel = btn.querySelector(".nav-label")?.textContent?.trim() || activeLabel;
+    } else {
+      btn.removeAttribute("aria-current");
+    }
   });
   document.querySelectorAll(".view").forEach((section) => {
     section.classList.toggle("is-active", section.id === `view-${view}`);
   });
+  const viewLabel = document.getElementById("current-view-label");
+  if (viewLabel) viewLabel.textContent = activeLabel;
 }
 
 async function safeCall(fn, errorPrefix) {
@@ -40,14 +51,17 @@ async function safeCall(fn, errorPrefix) {
 
 async function checkApiHealth() {
   const statusEl = document.getElementById("api-status");
-  statusEl.textContent = "Verificando...";
-  statusEl.className = "api-status";
+  const label = statusEl.querySelector(".api-status-label") || statusEl;
+  label.textContent = "Verificando...";
+  statusEl.className = "api-status checking";
   try {
     await Api.checkHealth();
-    statusEl.textContent = "Conectado";
+    label.textContent = "API conectada";
+    statusEl.classList.remove("checking", "error");
     statusEl.classList.add("ok");
   } catch {
-    statusEl.textContent = "Sin conexión";
+    label.textContent = "API sin conexión";
+    statusEl.classList.remove("checking", "ok");
     statusEl.classList.add("error");
   }
 }
@@ -145,12 +159,22 @@ function renderTournamentsTable() {
       IN_PROGRESS: "En progreso",
       FINISHED: "Finalizado",
     };
+    const formatLabels = {
+      ROUND_ROBIN: "Round Robin puro",
+      HYBRID: "Round Robin + eliminación",
+      NFL: "Híbrido (legacy)",
+    };
+    const statusClasses = {
+      NOT_STARTED: "pending",
+      IN_PROGRESS: "progress",
+      FINISHED: "finished",
+    };
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${escapeHtml(t.name)}</td>
-      <td>${t.format?.type ?? "-"}</td>
+      <td class="tournament-name">${escapeHtml(t.name)}</td>
+      <td><span class="format-pill">${escapeHtml(formatLabels[t.format?.type] ?? t.format?.type ?? "-")}</span></td>
       <td>
-        <span>${statusLabels[t.status] ?? t.status ?? "-"}</span>
+        <span class="status-pill status-${statusClasses[t.status] ?? "unknown"}">${statusLabels[t.status] ?? t.status ?? "-"}</span>
         ${t.championTeamName ? `<strong class="champion-inline">🏆 ${escapeHtml(t.championTeamName)}</strong>` : ""}
       </td>
       <td class="num">${t.groups?.length ?? 0}</td>
@@ -358,16 +382,26 @@ async function handleGenerateMatches(groupId) {
 async function loadMatches() {
   if (!state.selectedTournamentId) {
     state.matches = [];
+    state.recentMatches = [];
     renderMatchesTable();
+    renderRecentMatches();
     return;
   }
 
-  const matches = await safeCall(
-    () => Api.getMatches(state.selectedTournamentId),
-    "No se pudieron cargar los partidos"
-  );
+  const [matches, recentMatches] = await Promise.all([
+    safeCall(
+      () => Api.getMatches(state.selectedTournamentId),
+      "No se pudieron cargar los partidos"
+    ),
+    safeCall(
+      () => Api.getRecentMatches(state.selectedTournamentId),
+      "No se pudo cargar el historial reciente"
+    ),
+  ]);
   state.matches = matches || [];
+  state.recentMatches = recentMatches || [];
   renderMatchesTable();
+  renderRecentMatches();
   renderEliminationBoard();
 }
 
@@ -398,7 +432,7 @@ function selectedTournament() {
 }
 
 function isEliminationTournament() {
-  return selectedTournament()?.format?.type === "NFL" ||
+  return ["HYBRID", "NFL"].includes(selectedTournament()?.format?.type) ||
     state.matches.some((match) => match.stage === "KNOCKOUT") ||
     Boolean(selectedTournament()?.championTeamName);
 }
@@ -523,6 +557,45 @@ function renderMatchesTable() {
       </td>
     `;
     tbody.appendChild(tr);
+  }
+}
+
+function renderRecentMatches() {
+  const tbody = document.querySelector("#recent-matches-table tbody");
+  const empty = document.getElementById("recent-matches-empty");
+  tbody.innerHTML = "";
+
+  if (!state.selectedTournamentId || state.recentMatches.length === 0) {
+    empty.hidden = false;
+    return;
+  }
+  empty.hidden = true;
+
+  for (const match of state.recentMatches) {
+    const homeName = matchTeamName(match, "home");
+    const visitorName = matchTeamName(match, "visitor");
+    const homeScore = match.score?.homeTeamScore ?? 0;
+    const visitorScore = match.score?.visitorTeamScore ?? 0;
+    const winnerName = match.winner === "HOME"
+      ? homeName
+      : match.winner === "VISITOR" ? visitorName : "—";
+    const stage = match.stage === "KNOCKOUT"
+      ? `Eliminación · ronda ${match.round}`
+      : "Fase de grupos";
+    const completedAt = match.completedAt
+      ? new Date(match.completedAt).toLocaleString("es-ES")
+      : "—";
+
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td>${escapeHtml(stage)}</td>
+      <td>${escapeHtml(homeName)}</td>
+      <td class="num">${homeScore} – ${visitorScore}</td>
+      <td>${escapeHtml(visitorName)}</td>
+      <td>${escapeHtml(winnerName)}</td>
+      <td>${escapeHtml(completedAt)}</td>
+    `;
+    tbody.appendChild(row);
   }
 }
 

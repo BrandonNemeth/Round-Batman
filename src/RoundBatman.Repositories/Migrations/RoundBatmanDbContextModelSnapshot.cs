@@ -63,19 +63,18 @@ namespace RoundBatman.Repositories.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("GroupId")
                         .HasColumnType("text");
-
-                    b.Property<bool>("IsBye")
-                        .HasColumnType("boolean");
 
                     b.Property<string>("HomeTeamId")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("TournamentId")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<bool>("IsBye")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("Round")
                         .HasColumnType("integer");
@@ -84,6 +83,10 @@ namespace RoundBatman.Repositories.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TournamentId")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("VisitorTeamId")
                         .IsRequired()
@@ -98,6 +101,8 @@ namespace RoundBatman.Repositories.Migrations
                     b.HasIndex("TournamentId", "GroupId");
 
                     b.HasIndex("TournamentId", "Stage", "Round");
+
+                    b.HasIndex("TournamentId", "CompletedAt");
 
                     b.ToTable("Matches");
                 });
@@ -122,10 +127,10 @@ namespace RoundBatman.Repositories.Migrations
 
             modelBuilder.Entity("RoundBatman.Domain.Tournament", b =>
                 {
-                    b.Property<string>("ChampionTeamId")
+                    b.Property<string>("Id")
                         .HasColumnType("text");
 
-                    b.Property<string>("Id")
+                    b.Property<string>("ChampionTeamId")
                         .HasColumnType("text");
 
                     b.Property<string>("Name")
